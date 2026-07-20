@@ -1,6 +1,14 @@
 <Solution>
+  <Folder Name="/.github/" />
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/ci.yaml" />
+    <File Path=".github/workflows/pr-validation.yaml" />
+    <File Path=".github/workflows/publish-ecr.yaml" />
+  </Folder>
   <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
     <File Path="docker-compose.yaml" />
+    <File Path="Dockerfile" />
   </Folder>
   <Project Path="PlayerManagement.Api/PlayerManagement.Api.csproj" />
   <Project Path="PlayerManagement.Application/PlayerManagement.Application.csproj" />
