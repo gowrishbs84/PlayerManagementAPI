@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yaml" />
+  </Folder>
+  <Project Path="PlayerManagement.Api/PlayerManagement.Api.csproj" />
+  <Project Path="PlayerManagement.Application/PlayerManagement.Application.csproj" />
+  <Project Path="PlayerManagement.Contracts/PlayerManagement.Contracts.csproj" />
+  <Project Path="PlayerManagement.Domain/PlayerManagement.Domain.csproj" />
+  <Project Path="PlayerManagement.Infrastructure/PlayerManagement.Infrastructure.csproj" />
+  <Project Path="PlayerManagement.Tests/PlayerManagement.Tests.csproj" />
+</Solution>
