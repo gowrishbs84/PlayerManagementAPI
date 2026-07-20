@@ -1,7 +1,4 @@
-version: "3.9"
-
 services:
-
   postgre:
     image: postgres:17
     container_name: playermanagement-postgres
@@ -9,36 +6,30 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB:  PlayerManagement
+      POSTGRES_DB: PlayerManagement
 
     ports:
       - "5432:5432"
 
     volumes:
       - postgres-data:/var/lib/postgresql/data
-  
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: player-api
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__PlayerDb: Host=postgre;Port=5432;Database=PlayerManagement;Username=postgres;Password=postgres
+
+    ports:
+      - "8080:8080"
+
+    depends_on:
+      - postgre
+
 volumes:
   postgres-data:
-  
-
-  # version: "3.9"
-
-# services:
-
-#   postgres:
-#     image: postgres:17
-#     container_name: playermanagement-postgres
-
-#     environment:
-#       POSTGRES_USER: postgres
-#       POSTGRES_PASSWORD: postgres
-#       POSTGRES_DB: PlayerManagement
-
-#     ports:
-#       - "5432:5432"
-
-#     volumes:
-#       - postgres-data:/var/lib/postgresql/data
-
-# volumes:
-#   postgres-data:
