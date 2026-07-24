@@ -11,8 +11,9 @@ permissions:
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION }}
-  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
   EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+  ECR_API_REPOSITORY: ${{ vars.ECR_API_REPOSITORY }}
+  ECR_MIGRATOR_REPOSITORY: ${{ vars.ECR_MIGRATOR_REPOSITORY }}
 
 jobs:
   publish-and-deploy:
@@ -32,17 +33,46 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push Docker image
+      - name: Build and push API image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker build \
-            -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
-            .
+          API_IMAGE="$ECR_REGISTRY/$ECR_API_REPOSITORY:$IMAGE_TAG"
 
-          docker push \
-            "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          if aws ecr describe-images \
+            --repository-name "$ECR_API_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION" > /dev/null 2>&1; then
+            echo "API image already exists: $API_IMAGE"
+          else
+            docker build \
+              -t "$API_IMAGE" \
+              .
+
+            docker push "$API_IMAGE"
+          fi
+
+      - name: Build and push migrator image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          MIGRATOR_IMAGE="$ECR_REGISTRY/$ECR_MIGRATOR_REPOSITORY:$IMAGE_TAG"
+
+          if aws ecr describe-images \
+            --repository-name "$ECR_MIGRATOR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION" > /dev/null 2>&1; then
+            echo "Migrator image already exists: $MIGRATOR_IMAGE"
+          else
+            docker build \
+              -f Datamigration/Dockerfile \
+              -t "$MIGRATOR_IMAGE" \
+              .
+
+            docker push "$MIGRATOR_IMAGE"
+          fi
 
       - name: Configure kubectl for EKS
         run: |
@@ -50,14 +80,76 @@ jobs:
             --region "$AWS_REGION" \
             --name "$EKS_CLUSTER_NAME"
 
-      - name: Deploy image to EKS
+      - name: Run database migrations
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          JOB_NAME="playermanagement-migration-${IMAGE_TAG:0:12}"
+          MIGRATOR_IMAGE="$ECR_REGISTRY/$ECR_MIGRATOR_REPOSITORY:$IMAGE_TAG"
+
+          kubectl delete job "$JOB_NAME" \
+            --namespace default \
+            --ignore-not-found=true
+
+          cat <<EOF | kubectl apply -f -
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: ${JOB_NAME}
+            namespace: default
+          spec:
+            backoffLimit: 1
+            ttlSecondsAfterFinished: 600
+            template:
+              metadata:
+                labels:
+                  app: playermanagement-migrator
+              spec:
+                restartPolicy: Never
+
+                containers:
+                  - name: migrator
+                    image: ${MIGRATOR_IMAGE}
+                    imagePullPolicy: IfNotPresent
+
+                    envFrom:
+                      - secretRef:
+                          name: playermanagement-api-secret
+
+                    volumeMounts:
+                      - name: rds-ca-certificate
+                        mountPath: /app/certs
+                        readOnly: true
+
+                volumes:
+                  - name: rds-ca-certificate
+                    configMap:
+                      name: rds-ca-certificate
+          EOF
+
+          if ! kubectl wait \
+            --for=condition=complete \
+            "job/$JOB_NAME" \
+            --namespace default \
+            --timeout=5m; then
+
+            echo "Database migration failed."
+            kubectl describe job "$JOB_NAME" --namespace default
+            kubectl logs "job/$JOB_NAME" --namespace default
+            exit 1
+          fi
+
+          kubectl logs "job/$JOB_NAME" --namespace default
+
+      - name: Deploy API image to EKS
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
           kubectl set image \
             deployment/playermanagement-api \
-            playermanagement-api="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
+            playermanagement-api="$ECR_REGISTRY/$ECR_API_REPOSITORY:$IMAGE_TAG" \
             --namespace default
 
       - name: Verify deployment rollout
