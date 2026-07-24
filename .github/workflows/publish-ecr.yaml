@@ -1,4 +1,4 @@
-name: Publish Docker Image to ECR
+name: Publish and Deploy API
 
 on:
   push:
@@ -12,9 +12,10 @@ permissions:
 env:
   AWS_REGION: ${{ vars.AWS_REGION }}
   ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+  EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
 
 jobs:
-  publish:
+  publish-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -37,8 +38,31 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker build \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
             .
 
           docker push \
-            $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+            "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+      - name: Configure kubectl for EKS
+        run: |
+          aws eks update-kubeconfig \
+            --region "$AWS_REGION" \
+            --name "$EKS_CLUSTER_NAME"
+
+      - name: Deploy image to EKS
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          kubectl set image \
+            deployment/playermanagement-api \
+            playermanagement-api="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
+            --namespace default
+
+      - name: Verify deployment rollout
+        run: |
+          kubectl rollout status \
+            deployment/playermanagement-api \
+            --namespace default \
+            --timeout=5m
