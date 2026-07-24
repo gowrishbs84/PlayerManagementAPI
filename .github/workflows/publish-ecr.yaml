@@ -115,7 +115,7 @@ jobs:
 
                     envFrom:
                       - secretRef:
-                          name: playermanagement-api-secret
+                          name: playermanagement-db-secret
 
                     volumeMounts:
                       - name: rds-ca-certificate
