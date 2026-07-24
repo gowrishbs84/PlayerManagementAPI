@@ -13,6 +13,7 @@
     <File Path="docker-compose.yaml" />
     <File Path="Dockerfile" />
   </Folder>
+  <Project Path="Datamigration/Datamigration.csproj" Id="752f5664-c107-44f2-8949-a0a9557fee98" />
   <Project Path="PlayerManagement.Api/PlayerManagement.Api.csproj" />
   <Project Path="PlayerManagement.Application/PlayerManagement.Application.csproj" />
   <Project Path="PlayerManagement.Contracts/PlayerManagement.Contracts.csproj" />
