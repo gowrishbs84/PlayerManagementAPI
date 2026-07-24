@@ -19,11 +19,6 @@ Console.WriteLine("Applying database migrations...");
 
 var connection = dbContext.Database.GetDbConnection();
 
-Console.WriteLine(
-    "Migrating database '{Database}' on '{DataSource}'...",
-    connection.Database,
-    connection.DataSource);
-
 await dbContext.Database.MigrateAsync();
 
 await dbContext.Database.MigrateAsync();
