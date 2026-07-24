@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: playermanagement-api
+  namespace: default
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: playermanagement-api
+
+  template:
+    metadata:
+      labels:
+        app: playermanagement-api
+
+    spec:
+      containers:
+        - name: playermanagement-api
+
+          image: 181791527762.dkr.ecr.us-east-2.amazonaws.com/playermanagement-api:4e9fea0e26b39c71f1701c571426ba4b8b9d1631
+
+          imagePullPolicy: Always
+
+          ports:
+            - containerPort: 8080
+
+          env:
+            - name: ConnectionStrings__PlayerDb
+              valueFrom:
+                secretKeyRef:
+                  name: playermanagement-db-secret
+                  key: ConnectionStrings__PlayerDb
+
+          volumeMounts:
+            - name: rds-ca-volume
+              mountPath: /app/certs
+              readOnly: true
+
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+
+      volumes:
+        - name: rds-ca-volume
+          configMap:
+            name: rds-ca-bundle
+            items:
+              - key: global-bundle.pem
+                path: global-bundle.pem

@@ -13,6 +13,12 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
 	  <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+	  <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.17.0" />
+	  <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.17.0" />
+	  <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.17.0" />
+	  <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.17.0" />
+	  <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.17.0" />
+	  <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.17.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,8 +29,8 @@
 
   <ItemGroup>
     <Folder Include="Endpoints\" />
-    <Folder Include="Middleware\" />
     <Folder Include="Extentions\" />
+    <Folder Include="Middleware\" />
     <Folder Include="OpenApi\" />
   </ItemGroup>
 

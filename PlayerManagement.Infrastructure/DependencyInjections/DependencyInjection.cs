@@ -22,6 +22,13 @@ namespace PlayerManagement.Infrastructure.DependencyInjections
                     options.UseNpgsql(configuration.GetConnectionString(ConnectionStringKeys.PlayerDb));
                 });
 
+            services
+        .AddHealthChecks()
+        .AddNpgSql(
+            connectionString,
+            name: "postgresql",
+            tags: ["ready"]);
+
             return services;
         }
     }
