@@ -96,6 +96,7 @@ if (app.Environment.IsDevelopment())
 
 
 
+app.Logger.LogInformation("PlayerManagement API version 2");
 
 app.MapPost("/players",async (
     CreatePlayerRequest request,

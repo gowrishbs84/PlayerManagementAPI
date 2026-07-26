@@ -4,6 +4,8 @@ kind: Deployment
 metadata:
   name: playermanagement-api
   namespace: default
+  labels:
+    app: playermanagement-api
 
 spec:
   replicas: 1
@@ -23,36 +25,74 @@ spec:
 
           image: 181791527762.dkr.ecr.us-east-2.amazonaws.com/playermanagement-api:4e9fea0e26b39c71f1701c571426ba4b8b9d1631
 
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
 
           ports:
-            - containerPort: 8080
+            - name: http
+              containerPort: 8080
+              protocol: TCP
 
           env:
+            # ASP.NET Core environment
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+
+            # PostgreSQL connection string
             - name: ConnectionStrings__PlayerDb
               valueFrom:
                 secretKeyRef:
                   name: playermanagement-db-secret
                   key: ConnectionStrings__PlayerDb
 
+            # OpenTelemetry
+            - name: OTEL_SERVICE_NAME
+              value: PlayerManagementAPI
+
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.namespace=player-management,deployment.environment.name=production
+
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: http/protobuf
+
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://cloudwatch-agent.amazon-cloudwatch:4316
+
           volumeMounts:
             - name: rds-ca-volume
               mountPath: /app/certs
               readOnly: true
 
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+
           resources:
             requests:
-              memory: "128Mi"
               cpu: "100m"
+              memory: "128Mi"
 
             limits:
-              memory: "256Mi"
               cpu: "250m"
+              memory: "256Mi"
 
       volumes:
         - name: rds-ca-volume
           configMap:
-            name: rds-ca-bundle
+            name: rds-ca-certificate
             items:
               - key: global-bundle.pem
                 path: global-bundle.pem
